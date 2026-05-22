@@ -1,0 +1,14 @@
+# Python virtual environments and caches
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime state directories (created dynamically by orchestrator and tests)
+state/
+state_test/
+state_test_action/
+state_test_orchestrator/
+state_live_run/
+*.tmp
