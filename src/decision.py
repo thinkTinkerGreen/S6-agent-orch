@@ -32,7 +32,7 @@ class DecisionAgent:
     when online, and cascades safely to validation stubs during test runs.
     """
     def __init__(self, gateway_url: str = "http://localhost:8101") -> None:
-        self.gateway_url = f"{gateway_url}/v1/chat/completions"
+        self.gateway_url = f"{gateway_url}/v1/chat"
 
     def _call_gemini_stub(self, prompt_context: str) -> str:
         """
@@ -119,26 +119,35 @@ class DecisionAgent:
         {attached_artifacts_block}
         """
 
-        # Dispatch Live Gateway Call with auto_route classification active
+        combined_prompt = f"""
+        === SYSTEM INSTRUCTIONS ===
+        {system_prompt}
+        === ACTIVE CONTEXT DATA ===
+        {prompt}
+        """
+        # Construct a strict, clean payload matching exactly what worked in curl
+        payload = {
+            "provider": "gemini",
+            "messages": [
+                {"role": "user", "content": combined_prompt}
+            ]
+        }
+
         try:
             async with httpx.AsyncClient() as client:
                 response = await client.post(
                     self.gateway_url,
-                    json={
-                        "auto_route": "decision",  
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": prompt}
-                        ],
-                        "response_format": DecisionOutput.model_json_schema()
-                    },
-                    timeout=5.0  # Lean timeout boundary for check validations
+                    json=payload,
+                    timeout=15.0
                 )
                 response.raise_for_status()
                 response_data = response.json()
-                raw_json = response_data["choices"][0]["message"]["content"]
-        except Exception:
-            # FIX: Fallback directly to our comprehensive stub matching suite if network is blocked/unreachable
+                raw_json = response_data["text"]
+                
+        except httpx.HTTPStatusError as e:
+            raw_json = self._call_gemini_stub(prompt)
+            
+        except Exception as e:
             raw_json = self._call_gemini_stub(prompt)
 
         parsed_data = json.loads(raw_json)
