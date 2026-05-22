@@ -81,7 +81,7 @@ class Agent6Orchestrator:
                 hits = self.memory.read(query, history=str(history))
                 
                 # Step B: Pass context down to Perception for goal tracking and updates
-                obs = self.perception.observe(query, hits, history, prior_goals, run_id)
+                obs = await self.perception.observe(query, hits, history, prior_goals, run_id)
                 prior_goals = obs.goals
                 
                 # Verify structural completion conditions
@@ -112,7 +112,7 @@ class Agent6Orchestrator:
                         print(f"  [Artifact Guard Exception] -> Token handle '{goal.attach_artifact_id}' not found on disk. Dropping handle.")
 
                 # Step E: Query Decision Agent for the next step execution route
-                out = self.decision.next_step(goal, hits, attached, history, mcp_tools)
+                out = await self.decision.next_step(goal, hits, attached, history, mcp_tools)
 
                 # Step F: Evaluate branch returns
                 if out.answer:
