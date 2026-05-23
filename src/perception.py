@@ -215,6 +215,9 @@ class PerceptionAgent:
                     pass  # Fallback directly to raw text stream if string isn't standard JSON
 
         except Exception as e:
+            # CHANGE THIS LINE TEMPORARILY TO SEE THE REAL ERROR:
+            print(f"\n[NETWORK DEBUG ERROR] Perception HTTP Request Failed: {e}\n")
+            
             # 4. Resilient Fallback Cascade: Trigger stub loop if the network is interrupted
             raw_json = self._call_perception_stub(query, run_id, prior_goals)
 
